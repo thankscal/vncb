@@ -1,0 +1,634 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>越南航空 - 断路器(CB)資訊查詢系統 | CEO vs NEO</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f7fc;  /* 背景微蓝，官网轻透感 */
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 24px 20px;
+            color: #1e2a3e;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 頁首風格 — 越南航空官網藍 (深靛藍) */
+        .header {
+            background: #005e80;  /* 官方深藍 Orient Blue */
+            border-radius: 20px 20px 20px 20px;
+            padding: 20px 30px;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::after {
+            content: "✈";
+            font-size: 120px;
+            position: absolute;
+            bottom: -30px;
+            right: 10px;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+        .header h1 {
+            font-size: 1.9rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .header h1 .vietnam {
+            background: #d99e09;   /* 官網金色調 (橙金色) */
+            color: #ffffff;
+            font-size: 1rem;
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .sub {
+            margin-top: 12px;
+            opacity: 0.9;
+            font-size: 0.9rem;
+            border-left: 4px solid #d99e09;
+            padding-left: 16px;
+        }
+
+        /* 控制面板 (搜尋+過濾) */
+        .control-panel {
+            background: white;
+            border-radius: 24px;
+            padding: 20px 24px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            border: 1px solid #e2eef2;
+        }
+        .flex-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+        }
+        .filter-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        .filter-group label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #274c6b;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            border: 1.5px solid #d4e2ec;
+            background: #fff;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            border-color: #005e80;
+            box-shadow: 0 0 0 3px rgba(0,94,128,0.1);
+        }
+        .btn-toggle {
+            background: #005e80;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-toggle:hover {
+            background: #004b66;
+            transform: translateY(-1px);
+        }
+        .engine-badge {
+            background: #d99e09;
+            color: #1e2a3e;
+            padding: 5px 14px;
+            border-radius: 32px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .stat-badge {
+            background: #e4f0f5;
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #005e80;
+        }
+        /* 表格區域 */
+        .table-wrapper {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            overflow-x: auto;
+            border: 1px solid #e2eef2;
+        }
+        .cb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 800px;
+        }
+        .cb-table th {
+            background: #005e80;   /* 官方深藍色標頭 */
+            color: white;
+            padding: 14px 12px;
+            font-weight: 600;
+            text-align: left;
+            position: sticky;
+            top: 0;
+            white-space: nowrap;
+        }
+        .cb-table td {
+            padding: 12px 12px;
+            border-bottom: 1px solid #e2eef2;
+            vertical-align: top;
+            color: #1f2e3c;
+        }
+        .cb-table tr:hover td {
+            background-color: #fff8e7;  /* 暖金色調 hover */
+            cursor: pointer;
+        }
+        .highlight-applicable {
+            background-color: #fef6e0;
+            border-left: 4px solid #d99e09;
+        }
+        .not-applicable-row {
+            opacity: 0.65;
+            background-color: #fafcfd;
+        }
+        .fin-code {
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            background: #eef3f9;
+            padding: 2px 8px;
+            border-radius: 20px;
+            display: inline-block;
+            font-size: 0.8rem;
+        }
+        .location-code {
+            font-family: monospace;
+            background: #e9f2f7;
+            padding: 2px 6px;
+            border-radius: 12px;
+        }
+        .tag-engine {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: bold;
+            background: #d99e09;
+            color: #1e2a3e;
+            padding: 2px 8px;
+            border-radius: 16px;
+            margin-left: 6px;
+        }
+        .search-highlight {
+            background-color: #d99e09;
+            color: #1e2a3e;
+            font-weight: bold;
+            border-radius: 4px;
+            padding: 0 2px;
+        }
+        .footer-note {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #4c6a7e;
+            border-top: 1px solid #deeaf0;
+            padding-top: 20px;
+        }
+        @media (max-width: 700px) {
+            body { padding: 16px; }
+            .cb-table th, .cb-table td { padding: 8px 6px; font-size: 0.75rem; }
+        }
+        .selected-aircraft {
+            background: #e9f2f7;
+            border-radius: 20px;
+            padding: 5px 12px;
+            display: inline-block;
+            font-weight: 500;
+            color: #005e80;
+        }
+        /* 即時按鈕微調 */
+        button.btn-toggle:active {
+            transform: translateY(1px);
+        }
+        a {
+            color: #005e80;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>
+            ✈ 越南航空 断路器 (CB) 資料庫
+            <span class="vietnam">CIRCUIT BREAKER REF.</span>
+        </h1>
+        <div class="sub">適用於 A320 CEO (V2533) 與 NEO (PW) 機隊 · 依據 FSN 精確匹配 · 強大搜尋過濾</div>
+    </div>
+
+    <div class="control-panel">
+        <div class="flex-row">
+            <div class="filter-group" style="flex:1.5;">
+                <label>🔍 全域搜尋 (FIN/名稱/位置/面板)</label>
+                <input type="text" id="searchInput" placeholder="例如: 1CN, 49VU, IGN, ELAC, 1DA1 ..." autocomplete="off">
+            </div>
+            <div class="filter-group">
+                <label>✈ 選擇飛機 (自動識別引擎/FSN)</label>
+                <select id="aircraftSelect"></select>
+            </div>
+            <div class="filter-group">
+                <label>⚙️ 引擎分類 (CEO vs NEO)</label>
+                <select id="engineFilter">
+                    <option value="all">全部顯示 (CEO+NEO)</option>
+                    <option value="CEO">CEO (V2533-A5)</option>
+                    <option value="NEO">NEO (PW1100G/PW1124)</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>🎯 顯示模式</label>
+                <div style="display: flex; gap: 10px;">
+                    <button id="toggleApplicableBtn" class="btn-toggle">✅ 僅顯示適用當前飛機</button>
+                    <button id="resetHighlightBtn" class="btn-toggle" style="background:#6f8f9f;">🔄 重置高亮</button>
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 10px;">
+            <div><span class="stat-badge" id="cbCountStat">共 0 筆 CB</span></div>
+            <div id="activeAircraftInfo" class="selected-aircraft">⚡ 未選擇特定飛機 → 顯示所有 CB (依範圍標示)</div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="cb-table" id="cbTable">
+            <thead>
+                <tr><th>PANEL</th><th>DESIGNATION / 功能</th><th>FIN</th><th>CLIPPED LOCATION</th><th>適用範圍 (FSN / 備註)</th><th>引擎類別</th></tr>
+            </thead>
+            <tbody id="cbTableBody"></tbody>
+        </table>
+    </div>
+    <div class="footer-note">
+        ※ 適用性基於 A/C FSN 範圍 (依文件定義) & 引擎家族識別。 NEO = PW引擎 / CEO = V2533 引擎。<br>
+        可使用搜尋、篩選引擎、並挑選飛機自動判斷適用CB，點擊「僅顯示適用當前飛機」即時篩選。
+    </div>
+</div>
+
+<script>
+    // ------------------------------------------------------------
+    // 1. 飛機數據庫 (文件第一段)
+    // ------------------------------------------------------------
+    const aircraftDB = [
+        { reg: "VN-A353", fsn: 9, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A354", fsn: 10, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A356", fsn: 11, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A357", fsn: 12, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A358", fsn: 13, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A359", fsn: 14, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A363", fsn: 15, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A323", fsn: 101, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A324", fsn: 102, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A325", fsn: 103, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A326", fsn: 104, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A327", fsn: 105, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A329", fsn: 106, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A331", fsn: 107, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A332", fsn: 108, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A390", fsn: 109, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A396", fsn: 110, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A605", fsn: 111, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A608", fsn: 112, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A609", fsn: 113, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A611", fsn: 114, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A612", fsn: 115, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A613", fsn: 116, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A614", fsn: 117, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A615", fsn: 118, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A338", fsn: 119, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A339", fsn: 120, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A392", fsn: 121, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A393", fsn: 122, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A395", fsn: 123, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A397", fsn: 124, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A399", fsn: 125, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A601", fsn: 126, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A603", fsn: 127, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A604", fsn: 128, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A334", fsn: 201, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A335", fsn: 202, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A336", fsn: 203, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A398", fsn: 205, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A602", fsn: 206, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A606", fsn: 207, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A610", fsn: 208, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        { reg: "VN-A388", fsn: 251, engineType: "CEO", engineModel: "V2533-A5", model: "321-231" },
+        // NEO 機隊
+        { reg: "VN-A616", fsn: 301, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A617", fsn: 302, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A618", fsn: 303, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A501", fsn: 304, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A619", fsn: 305, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A620", fsn: 306, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A622", fsn: 307, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A621", fsn: 308, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A623", fsn: 309, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A624", fsn: 310, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A625", fsn: 311, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A503", fsn: 312, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A505", fsn: 313, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A506", fsn: 314, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A507", fsn: 315, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A508", fsn: 316, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A509", fsn: 317, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A510", fsn: 318, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A511", fsn: 319, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A512", fsn: 320, engineType: "NEO", engineModel: "PW1130G-JM", model: "321-272N" },
+        { reg: "VN-A513", fsn: 401, engineType: "NEO", engineModel: "PW1124G1-JM", model: "320-272N" },
+        { reg: "VN-A515", fsn: 402, engineType: "NEO", engineModel: "PW1124G1-JM", model: "320-272N" },
+        { reg: "VN-A514", fsn: 403, engineType: "NEO", engineModel: "PW1124G1-JM", model: "320-272N" }
+    ];
+
+    // 通用範圍判斷函數
+    function isFsnInRange(fsn, rangeStr) {
+        if (!rangeStr || rangeStr === "ALL" || rangeStr === "ALL A/C") return true;
+        const parts = rangeStr.split(',');
+        for (let part of parts) {
+            part = part.trim();
+            if (part.includes('-')) {
+                const [start, end] = part.split('-').map(v => parseInt(v,10));
+                if (!isNaN(start) && !isNaN(end) && fsn >= start && fsn <= end) return true;
+            } else {
+                const single = parseInt(part,10);
+                if (!isNaN(single) && fsn === single) return true;
+            }
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // CB 清單 (忠於原文件數據)
+    // ------------------------------------------------------------------
+    const cbItems = [
+        ["49VU","FLIGHT CONTROLS/SLT FLP/1 POS/IND","1CN","B12","ALL"],
+        ["122VU","ANTI ICE/PROBES/1/TAT","1DA1","Z12","ALL"],
+        ["122VU","ANTI ICE/PROBES/2/TAT","1DA2","Y15","ALL"],
+        ["49VU","ANTI ICE/RAIN/RPLNT/CAPT","1DB1","D01","ALL"],
+        ["122VU","ANTI ICE/RAIN/RPLNT/F/O","1DB2","W11","ALL"],
+        ["123VU","ANTI ICE/L/WSHLD","1DG1","AF10","ALL"],
+        ["123VU","ANTI ICE/R/WSHLD","1DG2","AF03","ALL"],
+        ["49VU","ANTI ICE/WING/MONG","1DL","C01","ALL"],
+        ["122VU","ANTI ICE/ENG/1","1DN1","X10","ALL"],
+        ["122VU","ANTI ICE/ENG/2","1DN2","W10","ALL"],
+        ["122VU","DUMMY CB / FOOT WARMER","1DR","X15","101-203,205-208,251-500 / 009-100"],
+        ["2000VU","DR AREA HTG PANELS-DR2-HTR","1DS","A08","009-203,205-208,251-400"],
+        ["2000VU","WASTE WIP-DRAINMAST-FWD","1DU","B06","009-108,110-200,251-400"],
+        ["121VU","ENG1/REV/LOCK","1EG1","N44","ALL"],
+        ["121VU","ENG2/REV/LOCK","1EG2","N45","ALL"],
+        ["121VU","ENGINE/ENG1/OIL/QTY","1EN1","N39","009-203,205-208,251-300"],
+        ["49VU","L/G/LGCIU/SYS1/NORM","1GA","C09","ALL"],
+        ["121VU","HYDRAULIC/BRAKING AND STEERING/SYS1/CTL","1GG","M34","ALL"],
+        ["122VU","AIR COND/RECIRC FAN/L/SPLY","1HG","X18","ALL"],
+        ["49VU","AIR COND/CAB/PRESS/CTL1","1HL","D09","ALL"],
+        ["49VU","ENGINE/1 AND 2/IGN/SYS A","1JH","A03","ALL"],
+        ["49VU","ENGINE/1/HP FUEL SOV","1KC1","A01","ALL"],
+        ["49VU","ENGINE/2/HP FUEL SOV","1KC2","A02","ALL"],
+        ["121VU","APU/ECB/SPLY","1KD","L41","ALL"],
+        ["122VU","LIGHTING/EXT LT/NAV1/AND LOGO/LT","1LA","T03","009-100,251-300 / 101-203,205-208,301-500"],
+        ["122VU","LIGHTING/LANDING LT/L/SPLY","1LB","T04","ALL"],
+        ["122VU","LIGHTING/EXT LT/RWY TURN OFF/L","1LC1","W06","ALL"],
+        ["49VU","LIGHTING/EMER LT/CKPT/DOME","1LE","H08","ALL"],
+        ["2001VU","LIGHT-SEC19","1LJ","E07","009-014,201-203,205-208,251-500"],
+        ["122VU","DOORS/CARGO/DOORS/CTL","1MJ","T12","ALL"],
+        ["122VU","COCKPIT SEATS/SEAT CTL/CAPT","1MS1","U11","ALL"],
+        ["121VU","PILOTS OUTLETS/STAT INV","1NA","K25","ALL"],
+        ["122VU","ELEC/REFLNG/ON/BAT","1PR","U28","ALL"],
+        ["121VU","FUEL/L WING TK/PUMP1 SPLY","1QA","N23","ALL"],
+        ["121VU","APU/FUEL/BLOW OFF/CTL","1QC","K39","ALL"],
+        ["49VU","FUEL/LP VALVE/MOT1/ENG1","1QG","A08","ALL"],
+        ["49VU","FUEL/FQI/CHAN/1","1QT","A13","ALL"],
+        ["49VU","HF1","1RE1","HA14","ALL"],
+        ["121VU","COM NAV/HF2","1RE2","L13","ALL"],
+        ["49VU","NAV/ADF/1","1RP1","H14","009-203,205-208,251-300"],
+        ["121VU","COM NAV/RAD ALTM/1","1SA1","K11","ALL"],
+        ["121VU","ENGINE/ENG1 AND 2 FIRE EXTIG/BTL1/SQUIB/A","1WE1","Q43","ALL"],
+        ["49VU","LIGHTING/EMER LT/CABIN","1WL","H05","ALL"],
+        ["122VU","ELEC/GALY & CAB/CTL","1XA","S26","ALL"],
+        ["123VU","BUS 1/101XP/SPLY","1XN1","AD11","ALL"],
+        ["122VU","ELEC/IDG1/DISC","1XT","T24","ALL"],
+        ["49VU","ANTI ICE/PROBES/PHC/1","2DA1","D03","ALL"],
+        ["122VU","ANTI ICE/PROBES/PHC/2","2DA2","Y12","ALL"],
+        ["49VU","ANTI ICE/WING/CTL","2DL","C02","ALL"],
+        ["121VU","HYDRAULIC/LGCIU/SYS2","2GA","Q35","ALL"],
+        ["121VU","HYDRAULIC/BRAKING AND STEERING/SYS1/IND AND/SPLY","2GG","M33","ALL"],
+        ["122VU","AIR COND/RECIRC FAN/L/CTL","2HG","X20","ALL"],
+        ["49VU","AIR BLEED/X FEED/VALVE/BAT","2HV","D13","ALL"],
+        ["49VU","ENGINE/1/FADEC A/AND EIU 1","2KS1","A04","ALL"],
+        ["49VU","ENGINE/2/FADEC A/AND EIU 2","2KS2","A05","ALL"],
+        ["122VU","LIGHTING/EXT LT/NAV2/AND LOGO/LT","2LA","T02","ALL"],
+        ["122VU","LIGHTING/LANDING LT/R/SPLY","2LB","T06","ALL"],
+        ["121VU","PILOTS OUTLETS/115V 60HZ","2NA","K23","ALL"],
+        ["121VU","FUEL/R WING TK/PUMP1 SPLY","2QA","Q23","ALL"],
+        ["49VU","FUEL/X FEED/VALVE/MOT1","2QE","A12","ALL"],
+        ["49VU","FUEL/LP VALVE/MOT1/ENG2","2QG","A09","ALL"],
+        ["121VU","FUEL/FQI/CHAN/2","2QT","M27","ALL"],
+        ["49VU","COM/VHF/1","2RC1","G09","ALL"],
+        ["121VU","COM NAV/VHF/2","2RC2","L04","ALL"],
+        ["49VU","COM/RMP/1","2RG1","G10","009-203,205-208,251-400"],
+        ["49VU","NAV/VOR/1","2RS1","G13","009-203,205-208,251-400"],
+        ["121VU","CFDS/CFDIU/SPLY","2TW","J18","ALL"],
+        ["121VU","EIS/HORN/SPLY","2WC","P09","ALL"],
+        ["121VU","EIS/SDAC/2/SPLY","2WV","Q06","ALL"],
+        ["49VU","ANTI ICE/PROBES/PITOT/1","3DA1","D02","ALL"],
+        ["122VU","ANTI ICE/PROBES/2/PITOT","3DA2","Y14","ALL"],
+        ["121VU","HYDRAULIC/BRAKING AND STEERING/SYS2/CTL","3GG","M35","ALL"],
+        ["122VU","AIR COND/RECIRC FAN/R/SPLY","3HG","W18","ALL"],
+        ["121VU","ENGINE/IGN/ENG1/SYS B","3JH1","P41","ALL"],
+        ["121VU","ENGINE/IGN/ENG2/SYS B","3JH2","P42","ALL"],
+        ["123VU","AFT GALLEY/FEEDER A","3MC","AF04","ALL"],
+        ["122VU","ELEC/CNTOR/ESS/DC BUS/TIE","3PC","W26","ALL"],
+        ["121VU","FUEL/PUMPS/1/L CTL AND R IND","3QA","R23","ALL"],
+        ["121VU","APU/FIRE/LP VALVE/STBY","3WF","M41","ALL"],
+        ["49VU","SDAC/1/SPLY","3WV","F04","ALL"],
+        ["49VU","FWS/FWC1/SPLY","3WW","F01","ALL"],
+        ["49VU","ANTI ICE/PROBES/AOA/1","4DA1","D04","ALL"],
+        ["122VU","ANTI ICE/WIPER/CAPT","4DB1","X12","ALL"],
+        ["49VU","NAV PROBES/ADIRU1/115VAC","4FP1","F06","ALL"],
+        ["121VU","ADIRS/ADIRU/2/115VAC","4FP2","N06","ALL"],
+        ["122VU","RPCU","4HL","X23","ALL"],
+        ["121VU","ENGINE/ENG1/FADEC B/AND EIU 1","4KS1","R41","ALL"],
+        ["122VU","LIGHTING/LANDING LT/R/CTL","4LB","T07","ALL"],
+        ["106VU","ESS TR/SPLY","4PE","C01","ALL"],
+        ["121VU","FUEL/PUMPS/1/R CTL AND L IND","4QA","R28","ALL"],
+        ["49VU","COM/CVR/CTL","4RK","E13","009-100,251-300"],
+        ["49VU","COM/ACP CAPT/SELCAL/INT 1 AUDIO/AVNCS","4RN","G06","009-203,205-208,251-400"],
+        ["121VU","COM NAV/TCAS","4SG","K10","009-203,205-208,301-500"],
+        ["49VU","AUTO FLT/FAC1/28VDC","5CC1","B04","ALL"],
+        ["122VU","ANTI ICE/PROBES/1/STATIC","5DA1","Z13","ALL"],
+        ["49VU","NAV PROBES/ADIRU 1/AND AOA 1/26VAC","5FP1","F07","ALL"],
+        ["49VU","AIR COND/AVNCS VENT/CTL","5HQ","D05","ALL"],
+        ["122VU","LIGHTING/EXT LT/BEACON/LOWER","5LV","U03","ALL"],
+        ["49VU","COM NAV/ATC/1","5SH1","G11","ALL"],
+        ["121VU","COM NAV/RADAR/1","5SQ1","K13","ALL"],
+        ["121VU","ATSU 1/SWTG","5TX1","L15","ALL"],
+        ["49VU","FLIGHT CONTROLS/FLP/CTL AND MONG/SYS1","6CV","B07","ALL"],
+        ["105VU","ADIRS/ADIRU1/28VDC","6FP1","C02","ALL"],
+        ["49VU","CLOCK/NORM/SPLY","6FS","F11","ALL"],
+        ["49VU","AIR COND/AVNCS VENT/CTL","6HQ","D06","ALL"],
+        ["121VU","DCDU 1","6TX1","L17","009-203,205-208,301-500"],
+        ["49VU","ELEC/AC BUS/8XP/MONG","6XH","H11","ALL"],
+        ["121VU","FLIGHT CONTROLS/SLT/CTL/SYS2","7CV","R21","ALL"],
+        ["121VU","FUEL/L WING TK/PUMP2 SPLY","7QA","N26","ALL"],
+        ["121VU","RCDR/DFDR","7TU","K16","009-203,205-208,251-400"],
+        ["49VU","ENGINE/1/FIRE DET/LOOP A","7WD1","A06","ALL"],
+        ["121VU","EIS/SDAC/1/BUS2/26VAC SYNC AC","7WV","Q03","ALL"],
+        ["105VU","ELEC/CSM/G /EV AUTO/SPLY","7XE","C01","ALL"],
+        ["121VU","IGGS/CTLR","7YA","N28","101-203,205-208,301-500"],
+        ["121VU","FLIGHT CONTROLS/FLP/CTL AND/MONG/SYS2","8CV","Q21","ALL"],
+        ["105VU","ELEC/BAT BUS/REF/BCL1","8PB1","G01","ALL"],
+        ["121VU","FUEL/R WING TK/PUMP2 SPLY","8QA","Q26","ALL"],
+        ["121VU","ENGINE/ENG1/FIRE DET/LOOP B","8WD1","Q38","ALL"],
+        ["49VU","ENGINE/2/FIRE DET/LOOP B","8WD2","A07","ALL"],
+        ["49VU","AUTO FLT/FCU/1","9CA1","B05","ALL"],
+        ["122VU","FLIGHT CONTROLS/WTB/SLT/SYS1","9CV","S06","ALL"],
+        ["121VU","ADIRS/ADIRU/3SWTG/SPLY","9FP","N09","ALL"],
+        ["105VU","ELEC/BAT REF/BCL1","9PB1","F01","ALL"],
+        ["121VU","FUEL/PUMPS/2/L CTL AND R IND","9QA","R24","ALL"],
+        ["49VU","AUTO FLT/FMGC/1","10CA1","B02","ALL"],
+        ["122VU","FLIGHT CONTROLS/WTB/FLP/SYS1","10CV","S07","ALL"],
+        ["121VU","OIL/PRESS/ENG1","10KC1","N40","ALL"],
+        ["122VU","LIGHTING/WING/STROBE","10LV","V05","ALL"],
+        ["49VU","EIS/DMC1/SPLY","10WT1","E11","ALL"],
+        ["121VU","EIS/DMC2/SPLY","10WT2","Q08","ALL"],
+        ["49VU","AUTO FLT/MCDU/1","11CA1","B01","ALL"],
+        ["121VU","FLIGHT CONTROLS/WTB/SLT/SYS2","11CV","P19","ALL"],
+        ["122VU","ANTI ICE/PROBES/P2/T2/ENG1","11DA1","Z10","009-203,205-208,251-300"],
+        ["122VU","LIGHTING/AVNCS COMPT/OUT/28VDC","11LS","Z08","ALL"],
+        ["125VU","BAT BUS/301PP/SPLY","11PB","CC01","ALL"]
+    ];
+    cbItems.push(["2000VU","WAP","27MH","D07","301-500"],["2000VU","IFE-VCC-AC","21MH","C02","301-500"]);
+
+    // ---------- 渲染邏輯 ----------
+    let currentFsn = null;
+    let onlyApplicableMode = false;
+    let currentEngineType = "all";
+    let globalSearchTerm = "";
+
+    function isItemApplicable(item, fsn) {
+        if(fsn === null) return true;
+        let rangeRaw = item[4];
+        let cleanRange = rangeRaw.split('/')[0].trim();
+        if(cleanRange === "ALL") return true;
+        return isFsnInRange(fsn, cleanRange);
+    }
+
+    function renderTable() {
+        let filtered = cbItems.filter(item => {
+            if(currentEngineType !== "all" && currentFsn !== null) {
+                const aircraft = aircraftDB.find(a => a.fsn === currentFsn);
+                if(aircraft && aircraft.engineType !== currentEngineType) return false;
+            }
+            const search = globalSearchTerm.toLowerCase();
+            if(search){
+                const panel = item[0].toLowerCase();
+                const desig = item[1].toLowerCase();
+                const fin = item[2].toLowerCase();
+                const loc = item[3].toLowerCase();
+                const range = item[4].toLowerCase();
+                if(!(panel.includes(search) || desig.includes(search) || fin.includes(search) || loc.includes(search) || range.includes(search))) return false;
+            }
+            if(onlyApplicableMode && currentFsn !== null){
+                return isItemApplicable(item, currentFsn);
+            }
+            return true;
+        });
+        
+        const tbody = document.getElementById("cbTableBody");
+        tbody.innerHTML = "";
+        filtered.forEach(item => {
+            const [panel, desig, fin, loc, rangeRaw] = item;
+            let applicable = (currentFsn !== null) ? isItemApplicable(item, currentFsn) : true;
+            let rowClass = "";
+            if(!applicable && currentFsn !== null) rowClass = "not-applicable-row";
+            else if(applicable && currentFsn !== null) rowClass = "highlight-applicable";
+            const engineHint = (fin.includes("PW") || desig.includes("NEO")) ? "NEO" : (fin.includes("V2533")? "CEO":"通用");
+            const row = `<tr class="${rowClass}">
+                <td>${escapeHtml(panel)}</td><td>${escapeHtml(desig)}</td>
+                <td><span class="fin-code">${escapeHtml(fin)}</span></td>
+                <td><span class="location-code">${escapeHtml(loc)}</span></td>
+                <td>${escapeHtml(rangeRaw)}</td>
+                <td>${(currentFsn && aircraftDB.find(a=>a.fsn===currentFsn)?.engineType) || (engineHint==="NEO"?"NEO":"CEO/通用")}</td>
+            </tr>`;
+            tbody.insertAdjacentHTML('beforeend', row);
+        });
+        document.getElementById("cbCountStat").innerText = `顯示 ${filtered.length} / ${cbItems.length} 筆 CB`;
+        if(currentFsn && aircraftDB.find(a=>a.fsn===currentFsn)){
+            const ac = aircraftDB.find(a=>a.fsn===currentFsn);
+            document.getElementById("activeAircraftInfo").innerHTML = `✈ 當前飛機: ${ac.reg} (FSN ${ac.fsn}) · 引擎 ${ac.engineType} (${ac.engineModel}) · 僅適用模式: ${onlyApplicableMode ? "開啟" : "關閉"}`;
+        } else {
+            document.getElementById("activeAircraftInfo").innerHTML = `⚡ 未選擇特定飛機 → 顯示所有 CB (依範圍標示)`;
+        }
+    }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
+    function populateAircraftSelect() {
+        const sel = document.getElementById("aircraftSelect");
+        sel.innerHTML = '<option value="">-- 所有飛機 / 手動過濾 --</option>';
+        aircraftDB.forEach(ac => {
+            sel.innerHTML += `<option value="${ac.fsn}" data-engine="${ac.engineType}">${ac.reg} (FSN ${ac.fsn}) - ${ac.engineType} (${ac.engineModel})</option>`;
+        });
+    }
+    function bindEvents(){
+        const search = document.getElementById("searchInput");
+        const aircraft = document.getElementById("aircraftSelect");
+        const engineFilter = document.getElementById("engineFilter");
+        const toggleBtn = document.getElementById("toggleApplicableBtn");
+        const resetBtn = document.getElementById("resetHighlightBtn");
+        search.addEventListener("input", (e)=>{ globalSearchTerm = e.target.value; renderTable(); });
+        aircraft.addEventListener("change", (e)=>{
+            const val = e.target.value;
+            if(val === "") currentFsn = null;
+            else currentFsn = parseInt(val,10);
+            onlyApplicableMode = false;
+            renderTable();
+        });
+        engineFilter.addEventListener("change", (e)=>{ currentEngineType = e.target.value; renderTable(); });
+        toggleBtn.addEventListener("click", ()=>{ if(currentFsn !== null) onlyApplicableMode = !onlyApplicableMode; else alert("請先選擇飛機以啟用適用模式"); renderTable(); });
+        resetBtn.addEventListener("click", ()=>{ onlyApplicableMode = false; currentFsn=null; document.getElementById("aircraftSelect").value=""; document.getElementById("engineFilter").value="all"; currentEngineType="all"; globalSearchTerm=""; document.getElementById("searchInput").value=""; renderTable(); });
+    }
+    populateAircraftSelect();
+    bindEvents();
+    renderTable();
+</script>
+</body>
+</html>
