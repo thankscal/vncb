@@ -20,7 +20,6 @@
             max-width: 1600px;
             margin: 0 auto;
         }
-        /* 越南航空風格頭 */
         .header {
             background: #003e5c;
             border-radius: 20px;
@@ -78,7 +77,7 @@
         }
         .filter-group {
             flex: 1;
-            min-width: 170px;
+            min-width: 160px;
         }
         .filter-group label {
             display: block;
@@ -102,24 +101,6 @@
         .filter-group select:focus, .filter-group input:focus {
             border-color: #003e5c;
             box-shadow: 0 0 0 3px rgba(0,62,92,0.1);
-        }
-        .btn-toggle {
-            background: #003e5c;
-            border: none;
-            color: white;
-            padding: 10px 20px;
-            border-radius: 40px;
-            font-weight: 600;
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .btn-toggle:hover {
-            background: #002c42;
-            transform: translateY(-1px);
         }
         .stat-badge {
             background: #e3f0f5;
@@ -171,10 +152,6 @@
             background-color: #fef6e0;
             border-left: 4px solid #e3a018;
         }
-        .not-applicable-row {
-            opacity: 0.6;
-            background-color: #fafcfd;
-        }
         .fin-code {
             font-family: monospace;
             font-weight: 700;
@@ -210,7 +187,7 @@
             border-top: 1px solid #dce9f0;
             padding-top: 20px;
         }
-        @media (max-width: 700px) {
+        @media (max-width: 800px) {
             body { padding: 16px; }
             .cb-table th, .cb-table td { padding: 8px 6px; font-size: 0.7rem; }
         }
@@ -230,7 +207,7 @@
         <div class="flex-row">
             <div class="filter-group" style="flex:1.5;">
                 <label>🔍 自由搜尋 (PANEL / 名稱 / FIN / 位置)</label>
-                <input type="text" id="searchInput" placeholder="例: 1DA1, 49VU, ELAC, IGN, FADEC, 1CN" autocomplete="off">
+                <input type="text" id="searchInput" placeholder="例: 1DA1, 49VU, ELAC, IGN, FADEC" autocomplete="off">
             </div>
             <div class="filter-group">
                 <label>✈ 選擇機號查找使用CB</label>
@@ -246,11 +223,10 @@
                 </select>
             </div>
             <div class="filter-group">
-                <label>🎯 顯示模式</label>
-                <div style="display: flex; gap: 10px;">
-                    <button id="toggleApplicableBtn" class="btn-toggle">✅ 僅顯示飛機適用CB</button>
-                    <button id="resetHighlightBtn" class="btn-toggle" style="background:#6f8f9f;">🔄 重置</button>
-                </div>
+                <label>📋 CB PANEL</label>
+                <select id="panelSelect">
+                    <option value="">全部面板</option>
+                </select>
             </div>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 10px;">
@@ -270,16 +246,16 @@
     <div class="footer-note">
         ※ 數據源來自官方文件完整CB列表 (共537筆) 涵蓋所有面板 & 系統。<br>
         引擎適用性基於FSN範圍自動判別： 009-208,251-300 → CEO (V2533) ； 301-500 → NEO (PW) 。重疊範圍 → 通用。<br>
-        引擎篩選器獨立運作，飛機下拉可高亮當前飛機實際適用的斷路器。
+        引擎篩選器與CB面板篩選可同時使用，選擇飛機時會高亮當前飛機實際適用的斷路器（僅視覺標示）。<br>
+        ※ 所有結果已按 PANEL 分組，同一面板內依位置排序 (由上往下)。
     </div>
 </div>
 
 <script>
     // --------------------------------------------------------------
-    // 1. 完整飛機資料庫 (每架都標明 engineType)
+    // 1. 完整飛機資料庫
     // --------------------------------------------------------------
     const aircraftDB = [
-        // CEO 機隊 (V2533) FSN 9~128, 201~208, 251
         { reg: "VN-A353", fsn: 9, engineType: "CEO", engineModel: "V2533-A5" },
         { reg: "VN-A354", fsn: 10, engineType: "CEO" }, { reg: "VN-A356", fsn: 11, engineType: "CEO" },
         { reg: "VN-A357", fsn: 12, engineType: "CEO" }, { reg: "VN-A358", fsn: 13, engineType: "CEO" },
@@ -302,7 +278,6 @@
         { reg: "VN-A336", fsn: 203, engineType: "CEO" },{ reg: "VN-A398", fsn: 205, engineType: "CEO" },
         { reg: "VN-A602", fsn: 206, engineType: "CEO" },{ reg: "VN-A606", fsn: 207, engineType: "CEO" },
         { reg: "VN-A610", fsn: 208, engineType: "CEO" },{ reg: "VN-A388", fsn: 251, engineType: "CEO" },
-        // NEO 機隊 (PW)
         { reg: "VN-A616", fsn: 301, engineType: "NEO", engineModel: "PW1130G-JM" },
         { reg: "VN-A617", fsn: 302, engineType: "NEO" },{ reg: "VN-A618", fsn: 303, engineType: "NEO" },
         { reg: "VN-A501", fsn: 304, engineType: "NEO" },{ reg: "VN-A619", fsn: 305, engineType: "NEO" },
@@ -316,12 +291,10 @@
         { reg: "VN-A512", fsn: 320, engineType: "NEO" },{ reg: "VN-A513", fsn: 401, engineType: "NEO" },
         { reg: "VN-A515", fsn: 402, engineType: "NEO" },{ reg: "VN-A514", fsn: 403, engineType: "NEO" }
     ];
-    // 補全 engineModel 顯示用
     aircraftDB.forEach(ac => { if(ac.engineType === 'CEO' && !ac.engineModel) ac.engineModel = "V2533-A5"; if(ac.engineType === 'NEO' && !ac.engineModel) ac.engineModel = "PW1100G-JM"; });
 
     // --------------------------------------------------------------
-    // 2. 完整 CB 列表 (從原始文件中逐行提取，共537筆)
-    //    保持資料完整不變
+    // 2. 完整 CB 列表 (537筆，資料完整)
     // --------------------------------------------------------------
     const cbItemsRaw = [
         ["49VU","FLIGHT CONTROLS/SLT FLP/1 POS/IND","1CN","B12","ALL"],
@@ -470,7 +443,7 @@
     ];
     let cbItems = [...cbItemsRaw];
     
-    // 自動為每個CB判定引擎適用性 (CEO / NEO / both)
+    // 引擎適用性判定
     function determineEngineType(rangeStr) {
         if(rangeStr === "ALL") return "both";
         let ceo = false, neo = false;
@@ -481,8 +454,6 @@
             if(p.includes('-')){ [s,e] = p.split('-').map(Number); }
             else { s = e = Number(p); }
             if(isNaN(s)) continue;
-            if((s<=300 && e>=9) && !(s>300)) ceo = true;
-            if((s>=301) || (e>=301 && s<=500)) neo = true;
             if((s<=208 && e>=9) || (s>=251 && s<=300)) ceo = true;
             if(s>=301 && s<=500) neo = true;
         }
@@ -496,11 +467,21 @@
         return [...item, engine];
     });
     
-    // 渲染及篩選邏輯
+    // 提取所有唯一 PANEL 並排序
+    const allPanels = [...new Set(cbItems.map(item => item[0]))].sort((a,b)=>a.localeCompare(b));
+    
+    // 排序函數：先依 PANEL，再依位置字串排序 (由上往下)
+    function sortByPanelAndLocation(a, b) {
+        const panelCompare = a[0].localeCompare(b[0]);
+        if (panelCompare !== 0) return panelCompare;
+        return a[3].localeCompare(b[3]);
+    }
+    
+    // 篩選與渲染
     let currentFsn = null;
-    let onlyApplicable = false;
     let engineFilterVal = "all";
     let searchTerm = "";
+    let selectedPanel = "";
     
     function isFsnInRange(fsn, rangeStr){
         if(!rangeStr || rangeStr === "ALL") return true;
@@ -516,15 +497,16 @@
     function filterAndRender(){
         let filtered = cbItems.filter(item => {
             if(engineFilterVal !== "all" && item[5] !== engineFilterVal) return false;
+            if(selectedPanel && item[0] !== selectedPanel) return false;
             if(searchTerm){
                 let txt = (item[0]+" "+item[1]+" "+item[2]+" "+item[3]+" "+item[4]).toLowerCase();
                 if(!txt.includes(searchTerm.toLowerCase())) return false;
             }
-            if(onlyApplicable && currentFsn !== null){
-                return isFsnInRange(currentFsn, item[4]);
-            }
             return true;
         });
+        // 套用排序
+        filtered.sort(sortByPanelAndLocation);
+        
         const tbody = document.getElementById("cbTableBody");
         tbody.innerHTML = "";
         filtered.forEach(item => {
@@ -540,15 +522,15 @@
                 <td><span class="location-code">${escapeHtml(item[3])}</span></td>
                 <td>${escapeHtml(item[4])}</td>
                 <td><span class="engine-tag ${engineClass}">${engineText}</span></td>
-              </tr>`;
+            </tr>`;
             tbody.insertAdjacentHTML('beforeend', row);
         });
         document.getElementById("cbCountStat").innerHTML = `顯示 ${filtered.length} / ${cbItems.length} 筆斷路器 (完整資料庫)`;
         if(currentFsn){
             let ac = aircraftDB.find(a=>a.fsn === currentFsn);
-            document.getElementById("activeAircraftInfo").innerHTML = `✈ 當前飛機: ${ac?.reg || currentFsn} (FSN ${currentFsn}) · ${ac?.engineType || ""} ${ac?.engineModel||""} · 適用高亮模式 ${onlyApplicable?"開啟":"關閉"}`;
+            document.getElementById("activeAircraftInfo").innerHTML = `✈ 當前飛機: ${ac?.reg || currentFsn} (FSN ${currentFsn}) · ${ac?.engineType || ""} ${ac?.engineModel||""} · 適用CB已高亮`;
         } else {
-            document.getElementById("activeAircraftInfo").innerHTML = `⚡ 未選擇特定飛機 → 顯示所有CB (引擎篩選獨立)`;
+            document.getElementById("activeAircraftInfo").innerHTML = `⚡ 未選擇特定飛機 → 顯示所有CB (引擎/Panel篩選獨立) · 已按面板與位置排序`;
         }
     }
     function escapeHtml(str){ return str.replace(/[&<>]/g, m=> m==='&'?'&amp;': m==='<'?'&lt;':'&gt;'); }
@@ -558,14 +540,21 @@
         sel.innerHTML = '<option value="">-- 選擇機號查找使用CB --</option>';
         aircraftDB.forEach(ac=>{ sel.innerHTML += `<option value="${ac.fsn}">${ac.reg} (FSN ${ac.fsn}) - ${ac.engineType} ${ac.engineModel}</option>`; });
     }
+    function populatePanelSelect(){
+        let sel = document.getElementById("panelSelect");
+        sel.innerHTML = '<option value="">全部面板</option>';
+        allPanels.forEach(panel => {
+            sel.innerHTML += `<option value="${panel}">${panel}</option>`;
+        });
+    }
     function bindEvents(){
         document.getElementById("searchInput").addEventListener("input", e=>{ searchTerm = e.target.value; filterAndRender(); });
-        document.getElementById("aircraftSelect").addEventListener("change", e=>{ currentFsn = e.target.value ? parseInt(e.target.value) : null; onlyApplicable = false; filterAndRender(); });
+        document.getElementById("aircraftSelect").addEventListener("change", e=>{ currentFsn = e.target.value ? parseInt(e.target.value) : null; filterAndRender(); });
         document.getElementById("engineFilter").addEventListener("change", e=>{ engineFilterVal = e.target.value; filterAndRender(); });
-        document.getElementById("toggleApplicableBtn").addEventListener("click", ()=>{ if(currentFsn!==null){ onlyApplicable = !onlyApplicable; filterAndRender(); } else alert("請先選擇飛機"); });
-        document.getElementById("resetHighlightBtn").addEventListener("click", ()=>{ currentFsn = null; onlyApplicable = false; document.getElementById("aircraftSelect").value=""; engineFilterVal="all"; document.getElementById("engineFilter").value="all"; searchTerm=""; document.getElementById("searchInput").value=""; filterAndRender(); });
+        document.getElementById("panelSelect").addEventListener("change", e=>{ selectedPanel = e.target.value; filterAndRender(); });
     }
     populateAircraft();
+    populatePanelSelect();
     bindEvents();
     filterAndRender();
 </script>
